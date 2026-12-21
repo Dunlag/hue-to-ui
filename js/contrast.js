@@ -20,6 +20,9 @@ const Contrast = (() => {
     const x = luminance(a), y = luminance(b);
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
   }
+  function uses(ratio) {
+    return {aa:ratio >= 4.5, aaLarge:ratio >= 3, aaa:ratio >= 7, aaaLarge:ratio >= 4.5, nonText:ratio >= 3};
+  }
   function suggestion(fg, bg) {
     if (contrast(fg, bg) >= 4.5) return null;
     const source = rgb(fg);
@@ -33,7 +36,7 @@ const Contrast = (() => {
     return candidates.sort((a, b) => a.step - b.step)[0].color;
   }
 
-  return {rgb, hex, weights, toLinear, contrast, suggestion};
+  return {rgb, hex, weights, toLinear, contrast, uses, suggestion};
 })();
 
 if (typeof module !== 'undefined') module.exports = Contrast;

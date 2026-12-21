@@ -3,7 +3,7 @@
 const motion = document.getElementById('motion'), canvas = document.getElementById('globe'), ctx = canvas.getContext('2d');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let playing = !reduced.matches, yaw = -0.19, pitch = 0, phase = 0, drag = null;
-let width = 0, height = 0, frame = 0, last = 0;
+let width = 0, height = 0, frame = 0, last = 0, assembly = 0, pausedByUser = false;
 
 const glyphs = ".,:;=+*x%#&@";
 const steps = 450, across = 34;
@@ -11,7 +11,7 @@ const strip = Array.from({length:steps}, (_, i) => {
   const t = i / steps * 2 * Math.PI;
   return [Math.sin(t), Math.cos(t), Math.sin(t/2), Math.cos(t/2), Math.sin(t*7)];
 });
-const scene = document.getElementById('scene'), statement = document.querySelector('.statement'), detail = document.querySelector('.detail');
+const scene = document.getElementById('scene');
 let progress = 0;
 function ease(start,end,value) {
   const x = Math.max(0,Math.min(1,(value-start)/(end-start)));
@@ -32,7 +32,7 @@ function draw() {
     faces = new Uint8Array(cols*rows);
   }
   depthBuffer.fill(-Infinity);
-  const unfold = ease(.36,.96,progress);
+  const unfold = Math.max(ease(.36,.96,progress),ease(0,1,assembly));
   const advance = ease(0,.67,progress);
   const steer = 1 - ease(0,.34,progress);
   const tilt = .75 + pitch + hoverY*steer + .50*advance;
@@ -43,7 +43,6 @@ function draw() {
   const cc = Math.cos(angle), sc = Math.sin(angle);
   const scale = Math.min(width / 2.45, height / (width < 550 ? 1.87 : 2.28)) * (1 + .21*advance);
   const cx = width * .51, cy = height * (width < 550 ? .51 : .54);
-  const effect = Math.log(ratio) / Math.log(21);
   const wave = Math.sin(phase);
   for (const [sin,cos,halfSin,halfCos,ripple] of strip) {
     for (let j = 0; j <= across; j++) {
@@ -66,7 +65,7 @@ function draw() {
       const ay = ny*ca - az*sa, an = az*ca + ny*sa;
       const light = (ax*cc-ay*sc)*-.4 + (ax*sc+ay*cc)*-.35 + an*.81;
       const band = j === 0 || j === across ? .2 : .08*Math.cos(j*.85+ripple*4);
-      const shade = Math.min(.999, Math.max(.09,.27 + .50*Math.abs(light) + .21*zz + band + effect*.10));
+      const shade = Math.min(.999, Math.max(.09,.27 + .50*Math.abs(light) + .21*zz + band));
       tones[index] = Math.floor(shade*glyphs.length);
       faces[index] = zz > .18 ? 1 : 0;
     }
@@ -86,11 +85,13 @@ function draw() {
   };
   const bgChannels = liveArt ? channels('--live-bg') : null;
   const inks = liveArt ? ['--live-fg','--compare-fg'].map(channels) : [];
-  const inkPalette = inks.map(ink => Array.from({length:12},(_,tone) => {
-    const mix = .4 + .6*tone/11;
+  const inkPalette = inks.map(ink => Array.from({length:glyphs.length},(_,tone) => {
+    const mix = .4 + .6*tone/(glyphs.length-1);
     return 'rgb('+ink.map((c,index) => Math.round(bgChannels[index]+(c-bgChannels[index])*mix)).join(',')+')';
   }));
   const originX = canvas.getBoundingClientRect().left;
+  const levels = [comparing && basePair ? Contrast.contrast(basePair.fg,bg) : ratio,
+    Contrast.contrast(proposed || fg,bg)].map(value => .28 + .72*Math.log(value)/Math.log(21));
   let active;
   const buckets = [[],[]];
   for (let i=0;i<depthBuffer.length;i++) {
@@ -107,9 +108,9 @@ function draw() {
       const endY = height * (band ? .63 : .39) + (Math.floor(j/bandCols)-bandRows/2)*sy;
       const drawX = x+(endX-x)*unfold;
       const side = comparing && originX+drawX >= splitX ? 1 : 0;
-      const color = liveArt ? inkPalette[side][tone] : (unfold > .72 ? colors[band ? 5 : 2] : colors[Math.floor(tone/4) + faces[i]*3]);
+      const color = liveArt ? inkPalette[side][tone] : (unfold > .72 ? colors[band ? 5 : 2] : colors[Math.floor(tone*3/glyphs.length) + faces[i]*3]);
       if (color !== active) ctx.fillStyle = active = color;
-      ctx.fillText(glyphs[tone],drawX,y+(endY-y)*unfold);
+      ctx.fillText(glyphs[Math.round(tone*levels[side])],drawX,y+(endY-y)*unfold);
     }
   }
 }
@@ -129,16 +130,14 @@ function readScroll() {
   const travel = Math.max(1,box.height - scene.firstElementChild.offsetHeight);
   progress = Math.max(0,Math.min(1,(dock.offsetHeight-box.top)/travel));
   scene.style.setProperty('--phase-label',ease(.77,1,progress));
-  for (const [section,prop] of [[statement,'--lower'],[detail,'--detail']]) {
-    const reveal = ease(0,1,(innerHeight-section.getBoundingClientRect().top)/(innerHeight*.57));
-    section.style.setProperty(prop,.12+.88*reveal);
-  }
 }
 function tick(time) {
   const elapsed = last ? Math.min((time-last)/1000,.05) : 0;
   last = time;
-  readScroll();
-  if (scene.getBoundingClientRect().bottom > 0) {
+  if (!reduced.matches) readScroll();
+  const box = canvas.getBoundingClientRect();
+  if (box.bottom > dock.offsetHeight && box.top < innerHeight) {
+    assembly = Math.max(0,assembly - elapsed/.65);
     if (!drag && progress < .02) {
       yaw += elapsed * .14;
       phase += elapsed * .7;
@@ -152,19 +151,28 @@ function tick(time) {
 function setPlaying(value) {
   playing = value;
   motion.textContent = playing ? 'Pausar' : 'Reanudar';
+  motion.setAttribute('aria-label',motion.textContent + ' la cinta');
   cancelAnimationFrame(frame);
   last = 0;
   if (playing) frame = requestAnimationFrame(tick);
 }
-motion.onclick = () => setPlaying(!playing);
+function rebuildAscii() {
+  assembly = playing && !reduced.matches ? 1 : 0;
+  draw();
+}
+motion.onclick = () => {
+  pausedByUser = playing;
+  setPlaying(!playing);
+};
 reduced.addEventListener('change', event => {
   if (event.matches) {
     progress = 0;
+    assembly = 0;
     scene.style.setProperty('--phase-label',0);
     hoverX = hoverY = 0;
     draw();
   }
-  setPlaying(!event.matches);
+  setPlaying(!event.matches && !pausedByUser);
 });
 function rotate(dx,dy) {
   yaw += dx;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hue to UI — Color en toda la página</title>
+<title>Hue to UI — Comprueba el contraste de tus colores</title>
 <link rel="stylesheet" href="styles.css">
 <script src="js/contrast.js" defer></script>
 <script src="js/vision.js" defer></script>
@@ -35,7 +35,7 @@
   </filter>
 </defs></svg>
 <header class="dock" id="dock">
-<div class="mast"><a href="#inicio" class="brand">HUE TO UI</a><a class="jump" href="#contraste">Comprobar contraste <b>↘</b></a>
+<div class="mast"><a href="#inicio" class="brand">HUE TO UI<span>V6</span></a><a class="jump" href="#contraste">Diagnóstico ↘</a>
 <div class="top-tools"><button type="button" id="edit" aria-expanded="false" aria-controls="edit-pop">Colores</button><button type="button" id="compare" aria-pressed="false">Antes / después</button><button type="button" id="restore" class="restore">Restaurar</button></div><div class="vision-control"><label for="vision">Simular visión</label><select id="vision" aria-describedby="vision-note">
 <option value="">Visión normal</option>
 <option value="protanopia">Protanopia</option>
@@ -43,35 +43,46 @@
 <option value="tritanopia">Tritanopia</option>
 </select></div></div>
 <div class="split-tools" id="split-tools" hidden><label for="split">Antes</label><input id="split" type="range" min="0" max="100" value="50" aria-label="Comparar antes y después"><span aria-hidden="true">Después</span><output id="split-value" for="split">50 %</output></div>
-<div class="edit-pop" id="edit-pop" hidden><div class="colors">
-<div class="field"><label class="label" for="fg">Texto</label><div class="color"><input id="fgPick" type="color" value="#708538" aria-label="Selector de color del texto"><input id="fg" type="text" value="#708538" maxlength="7" spellcheck="false" aria-describedby="hex-error"></div></div>
-<div class="field"><label class="label" for="bg">Fondo</label><div class="color"><input id="bgPick" type="color" value="#f0edde" aria-label="Selector de color del fondo"><input id="bg" type="text" value="#F0EDDE" maxlength="7" spellcheck="false" aria-describedby="hex-error"></div></div>
-</div>
-<p id="hex-error" class="error" role="status" hidden>Usa un valor hexadecimal. Ejemplos: #ABC o #AABBCC. Se muestra el último par válido.</p></div>
+<div class="edit-pop" id="edit-pop" hidden></div>
 </header><div class="wipe" id="wipe" aria-hidden="true" hidden></div>
 <main id="inicio">
 <div class="scene" id="scene">
 <section class="poster" aria-labelledby="title">
-<div class="poster-head"><h1 id="title">Hue to <span>UI.</span></h1><p class="poster-note">UNA HERRAMIENTA DE COLOR <span>✳</span> PARA LA WEB</p></div>
-<canvas id="globe" tabindex="0" aria-label="Cinta tridimensional hecha con caracteres ASCII. Usa las flechas para girarla." aria-describedby="gesture">Cinta tridimensional de caracteres ASCII.</canvas>
+<div class="poster-content">
+<p class="eyebrow">Herramienta de contraste <span aria-hidden="true">✳</span></p>
+<h1 id="title">¿Se leen bien <span>tus colores?</span></h1>
+<p class="intro">Elige un color de texto y uno de fondo. Comprueba qué usos admite el par y pruébalo en una interfaz.</p>
+<div id="hero-editor"><div id="color-editor"><div class="colors">
+<div class="field"><label class="label" for="fg">Texto</label><div class="color"><input id="fgPick" type="color" value="#708538" aria-label="Selector de color del texto"><input id="fg" type="text" value="#708538" maxlength="7" spellcheck="false" aria-describedby="hex-error"></div></div>
+<div class="field"><label class="label" for="bg">Fondo</label><div class="color"><input id="bgPick" type="color" value="#f0edde" aria-label="Selector de color del fondo"><input id="bg" type="text" value="#F0EDDE" maxlength="7" spellcheck="false" aria-describedby="hex-error"></div></div>
+</div><p id="hex-error" class="error" role="status" hidden>Usa HEX como #ABC o #AABBCC. Se muestra el último par válido.</p></div></div>
+<div class="poster-links"><a class="cta" href="#contraste">Comprobar mis colores <span aria-hidden="true">↘</span></a><a href="#como-funciona">Ver cómo funciona</a></div>
+</div>
+<div class="art">
+<canvas id="globe" tabindex="0" aria-label="Cinta de caracteres ASCII" aria-describedby="gesture ascii-note">Cinta tridimensional de caracteres ASCII.</canvas>
 <p class="phase-label" aria-hidden="true">TEXTO / FONDO</p>
-<div class="poster-end"><a class="cta" href="#contraste">Probar mis colores <b>↘</b></a><div class="art-tools"><span id="gesture">Puntero, arrastre o flechas</span><button type="button" id="motion">Pausar</button></div></div>
+<div class="art-tools"><span id="gesture">Gira con el arrastre o las flechas</span><button type="button" id="motion" aria-label="Pausar la cinta">Pausar</button></div>
+</div>
 </section>
 </div>
-<div class="statement"><p>Dos colores.<br>Una medida.</p><p>Comprueba si un texto se lee sobre su fondo y pruébalo en un componente de interfaz.</p></div>
-<div class="work" id="contraste">
-<section class="instrument" aria-labelledby="check-title">
-<p class="label">WCAG 2.2 · Contraste de texto</p><h2 id="check-title">Comprobar contraste</h2>
-<div class="editor-entry"><span class="label">Par de colores</span><button type="button" class="edit-from-tool" id="edit-from-tool">Editar colores ↑</button></div>
+<div class="work">
+<section class="instrument" id="contraste" aria-labelledby="check-title">
+<div class="section-head"><div><p class="eyebrow">WCAG 2.2</p><h2 id="check-title" tabindex="-1">Diagnóstico del par</h2></div><button type="button" class="action outline" id="edit-from-tool" aria-controls="edit-pop" aria-expanded="false">Editar colores ↑</button></div>
 <div class="measure">
-<div class="readout"><output class="value" id="ratio" for="fg bg" aria-label="Relación de contraste"></output><span class="label">Escala 1–21</span></div>
-<div class="meter" aria-hidden="true"><span id="meter"></span><i style="left:17.5%"></i><i style="left:30%"></i></div>
+<p class="label">Relación de contraste</p><div class="readout" id="diagnosis" role="status"><span class="value" id="ratio"></span><p id="verdict"></p></div>
+<div class="scale" id="scale" role="meter" aria-label="Escala de contraste" aria-valuemin="1" aria-valuemax="21" aria-valuenow="1" aria-describedby="scale-note">
+<div class="track" aria-hidden="true"><span class="marker" style="--position:10%">3</span><span class="marker" style="--position:17.5%">4,5</span><span class="marker" style="--position:30%">7</span><span id="needle"></span><span class="scale-start">1</span><span class="scale-end">21</span></div>
 </div>
+<p class="small" id="scale-note">La escala marca 3, 4,5 y 7. El cálculo usa el valor exacto.</p>
+</div>
+<div class="thresholds">
 <table class="results" aria-label="Umbrales de contraste de texto">
 <thead><tr><th scope="col">Nivel</th><th scope="col">Texto normal</th><th scope="col">Texto grande</th></tr></thead>
 <tbody><tr><th scope="row">AA</th><td id="aa"></td><td id="aaLarge"></td></tr><tr><th scope="row">AAA</th><td id="aaa"></td><td id="aaaLarge"></td></tr></tbody>
 </table>
-<div class="suggestion"><span id="proposal"></span><button type="button" id="apply" class="action">Aplicar sugerencia</button></div>
+<p class="small" id="non-text"></p>
+</div>
+<div class="suggestion"><p id="proposal"></p><button type="button" id="apply" class="action">Mejorar automáticamente</button></div>
 </section>
 <div class="detail">
 <section class="module" aria-labelledby="compare-title">
@@ -84,6 +95,46 @@
 <div class="copy"><button type="button" id="copy" class="action">Copiar CSS</button><span id="copy-status" role="status"></span></div>
 </section>
 </div>
+<section class="examples" id="ejemplos" aria-labelledby="examples-title">
+<div class="section-head"><div><h2 id="examples-title">Pruébalo en contexto</h2><p>Las muestras usan tu par. Sus controles conservan colores legibles y las acciones ocurren aquí mismo.</p></div></div>
+<div class="example-grid">
+<article class="example">
+<h3>Artículo</h3><div class="example-preview"><p data-wipe class="label">Cuaderno de viaje</p><p data-wipe class="sample-title">Un día entre montañas</p><p data-wipe>Salimos temprano, con la niebla todavía sobre el valle.</p><p data-wipe id="article-more" hidden>Tras la última curva, el camino se abrió hacia el lago.</p></div>
+<button type="button" class="action outline" data-toggle="article-more" data-open="Ocultar el resto" aria-controls="article-more" aria-expanded="false">Seguir leyendo</button>
+</article>
+<article class="example">
+<h3>Formulario</h3><div class="example-preview"><p data-wipe class="sample-title">Lista de lectura</p><p data-wipe>Guarda un título para después.</p></div>
+<form id="example-form"><label for="example-title">Título</label><div class="example-input"><input id="example-title" required maxlength="60" autocomplete="off"><button type="submit" class="action">Guardar</button></div><p id="form-status" role="status"></p></form>
+</article>
+<article class="example">
+<h3>Botones</h3><div class="example-preview button-preview"><button type="button" class="action" data-status="button-status" data-message="Paso 2 de 2"><span>Continuar</span></button><button type="button" class="action outline" data-status="button-status" data-message="Paso 1 de 2"><span>Volver</span></button></div><p id="button-status" role="status">Paso 1 de 2</p>
+</article>
+<article class="example">
+<h3>Producto</h3><div class="example-preview"><p data-wipe class="label">Papelería</p><p data-wipe class="sample-title">Cuaderno Ladera</p><p data-wipe>12 € · 80 páginas</p></div>
+<button type="button" class="action outline" data-toggle="cart-status" data-open="Quitar de la cesta" aria-controls="cart-status" aria-expanded="false">Añadir a la cesta</button><p id="cart-status" hidden>1 cuaderno en la cesta.</p>
+</article>
+<article class="example">
+<h3>Error</h3><div class="example-preview"><p data-wipe class="sample-title">Revisa el código</p><p data-wipe>El código debe tener seis dígitos.</p></div>
+<button type="button" class="action outline" data-toggle="error-example" data-open="Ocultar el detalle" aria-controls="error-example" aria-expanded="false">Ver detalle</button><p id="error-example" hidden>El código de ejemplo tiene cuatro dígitos.</p>
+</article>
+<article class="example">
+<h3>Confirmación</h3><div class="example-preview"><p data-wipe class="sample-title">Cambios guardados</p><p data-wipe>Tu lista está lista para consultar.</p></div>
+<button type="button" class="action outline" data-toggle="confirmation-example" data-open="Cerrar el resumen" aria-controls="confirmation-example" aria-expanded="false">Ver resumen</button><p id="confirmation-example" hidden>La lista de ejemplo se guardó en esta página.</p>
+</article>
+</div>
+</section>
+<section class="guide" id="como-funciona" aria-labelledby="guide-title">
+<div class="section-head"><h2 id="guide-title" tabindex="-1">Cómo funciona</h2></div>
+<p id="ascii-note">La cinta ASCII usa signos más densos cuanto mayor es la relación de contraste. Al aplicar la mejora, la cinta se vuelve a formar.</p>
+<div class="faq">
+<details><summary>¿Qué mide el contraste?</summary><p>Mide la diferencia de luminancia entre los dos colores. 1:1 corresponde a colores con la misma luminancia. El negro sobre blanco da 21:1.</p></details>
+<details><summary>¿Qué son las WCAG, AA y AAA?</summary><p>Las WCAG son las pautas de accesibilidad para la web. En contraste de texto, AA pide 4,5:1 para texto normal y 3:1 para texto grande. AAA pide 7:1 y 4,5:1 respectivamente. La herramienta evalúa solo este par de colores.</p></details>
+<details><summary>¿Qué cuenta como texto grande?</summary><p>Texto de al menos 18 puntos (24 px CSS) o de al menos 14 puntos en negrita (aprox. 18,67 px CSS).</p></details>
+<details><summary>¿Qué objetivo elijo para mi interfaz?</summary><p>Usa al menos 4,5:1 para texto normal si buscas AA, o 7:1 si buscas AAA. WCAG 2.2, criterio 1.4.11, pide 3:1 frente a los colores adyacentes para la información visual esencial que identifica controles y sus estados, y para las partes de gráficos necesarias para entender el contenido. Comprueba los colores adyacentes de cada elemento real.</p></details>
+<details><summary>¿Qué cambia al simular la visión?</summary><p>La simulación aproxima cómo puede percibirse la página con protanopia, deuteranopia o tritanopia. La medición, la sugerencia y el CSS siguen usando los colores originales.</p></details>
+</div>
+<ul class="references"><li><a href="https://www.w3.org/TR/WCAG22/#contrast-minimum">W3C · Contraste mínimo (AA)</a></li><li><a href="https://www.w3.org/TR/WCAG22/#contrast-enhanced">W3C · Contraste mejorado (AAA)</a></li><li><a href="https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html">W3C · Contraste sin texto</a></li></ul>
+</section>
 </div>
 </main>
 <footer><a href="https://dunlag.github.io/fernando/">Fernando Pinilla · fpinilla ↗</a><span id="vision-note">Simulación aproximada · Machado et al.</span><a href="https://www.w3.org/TR/WCAG22/#contrast-minimum">Criterios WCAG 2.2 ↗</a></footer>

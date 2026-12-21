@@ -1,26 +1,40 @@
 'use strict';
 
-const {hex, contrast, suggestion} = Contrast;
+const {hex, contrast, uses, suggestion} = Contrast;
 const byId = id => document.getElementById(id);
 const css = byId('css');
-let fg = '#708538', bg = '#F0EDDE', ratio = 1, proposed = null, previous = null;
+const original = {fg:'#708538',bg:'#F0EDDE'};
+let {fg,bg} = original;
+let ratio = 1, proposed = null, previous = null;
 
 function refresh() {
   ratio = contrast(fg, bg);
   proposed = suggestion(fg, bg);
-  byId('ratio').textContent = (Math.floor(ratio * 100 + 1e-10) / 100).toLocaleString('es-ES', {minimumFractionDigits:2}) + ':1';
-  byId('meter').style.width = (ratio - 1) * 5 + '%';
+  const pass = uses(ratio);
+  const formatted = (Math.floor(ratio * 100) / 100).toLocaleString('es-ES', {minimumFractionDigits:2});
+  byId('ratio').textContent = formatted + ':1';
+  byId('verdict').textContent = pass.aaa ? 'Alcanza AAA tanto para texto normal como grande.'
+    : pass.aa ? 'Alcanza AA para texto normal y AAA para texto grande. Falta contraste para AAA en texto normal.'
+    : pass.aaLarge ? 'Alcanza AA para texto grande. Falta contraste para texto normal.'
+    : 'Falta contraste para alcanzar AA, incluso en texto grande.';
+  const scale = byId('scale');
+  scale.setAttribute('aria-valuenow',ratio);
+  scale.setAttribute('aria-valuetext',formatted + ' a 1 en una escala de 1 a 21');
+  scale.style.setProperty('--reading',(ratio - 1) * 5 + '%');
   for (const [id, threshold] of [['aa',4.5],['aaLarge',3],['aaa',7],['aaaLarge',4.5]]) {
-    const cell = byId(id), pass = ratio >= threshold;
-    cell.dataset.pass = pass;
-    cell.textContent = (pass ? '✓ ' : '× ') + threshold.toLocaleString('es-ES') + ':1';
-    cell.setAttribute('aria-label', (pass ? 'Cumple ' : 'No cumple ') + threshold.toLocaleString('es-ES') + ' a 1');
+    const cell = byId(id);
+    cell.dataset.pass = pass[id];
+    cell.textContent = (pass[id] ? 'Sí · ' : 'No · ') + threshold.toLocaleString('es-ES') + ':1';
   }
-  byId('proposal').textContent = proposed ? proposed + ' · AA para texto normal' : 'AA para texto normal cumplido';
+  byId('non-text').textContent = (pass.nonText ? 'Este par alcanza' : 'Este par queda por debajo de') +
+    ' 3:1. Usa ese umbral para la información visual esencial de controles, estados y gráficos frente a sus colores adyacentes.';
+  byId('proposal').textContent = proposed ? 'Cambia el texto a ' + proposed + ' para alcanzar AA en tamaño normal. El fondo se conserva.'
+    : 'El par ya alcanza AA para texto normal.';
   byId('apply').disabled = !proposed;
   byId('current').style.cssText = 'color:'+fg+';background:'+bg;
   const comparison = proposed || previous;
   byId('alternate').hidden = !comparison;
+  byId('original-label').textContent = (previous ? 'Después · ' : 'Actual · ') + fg;
   byId('alternate-label').textContent = proposed ? 'Sugerencia · ' + proposed : 'Antes · ' + previous;
   if (comparison) byId('suggested').style.cssText = 'color:'+comparison+';background:'+bg;
   css.value = '.componente {\n  color: ' + fg + ';\n  background-color: ' + bg + ';\n}';
@@ -65,6 +79,8 @@ byId('apply').onclick = () => {
   byId('fg').value = fg;
   byId('fgPick').value = fg;
   refresh();
+  rebuildAscii();
+  byId('check-title').focus();
 };
 byId('copy').onclick = async () => {
   let copied = false;
@@ -80,18 +96,22 @@ byId('copy').onclick = async () => {
 };
 
 const dock = byId('dock'), editor = byId('edit-pop'), slider = byId('split');
-const wipeText = [...document.querySelectorAll('h1,#check-title,.statement p:first-child,.module h2')];
-wipeText.forEach(el => el.dataset.wipe = '');
+const wipeText = [...document.querySelectorAll('[data-wipe]')];
+const editorFields = byId('color-editor'), heroEditor = byId('hero-editor');
+const editorButtons = [byId('edit'),byId('edit-from-tool')];
+let editorTrigger;
 let live = false, comparing = false, basePair = null, splitX = 0, repaint = 0;
-const original = {fg:'#708538',bg:'#F0EDDE'};
-function toggleEditor(open, returnFocus = byId('edit')) {
+function toggleEditor(open, trigger = editorTrigger) {
+  const returnFocus = editor.contains(document.activeElement);
   editor.hidden = !open;
-  byId('edit').setAttribute('aria-expanded',String(open));
-  if (open) byId('fg').focus({preventScroll:true});
-  else if (editor.contains(document.activeElement)) returnFocus.focus({preventScroll:true});
+  (open ? editor : heroEditor).append(editorFields);
+  editorButtons.forEach(button => button.setAttribute('aria-expanded',String(open)));
+  if (open) {
+    editorTrigger = trigger;
+    byId('fg').focus({preventScroll:true});
+  } else if (returnFocus) trigger.focus({preventScroll:true});
 }
-byId('edit').onclick = () => toggleEditor(editor.hidden);
-byId('edit-from-tool').onclick = () => toggleEditor(true);
+editorButtons.forEach(button => button.onclick = () => toggleEditor(editor.hidden,button));
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !editor.hidden) toggleEditor(false);
 });
@@ -122,17 +142,18 @@ function theme() {
   document.body.classList.toggle('live',live || comparing);
   document.body.classList.toggle('compare',comparing);
   const protectedColors = contrast(before,bg) < 4.5 || contrast(after,bg) < 4.5;
-  const uiFg = vision.value ? (simulatedLuminance(bg) >= .179 ? '#000000' : '#FFFFFF') : protectedColors ? (contrast('#000000',bg) >= 4.5 ? '#000000' : '#FFFFFF') : fg;
-  const uiBg = !vision.value && protectedColors && contrast(uiFg,bg) < 4.5 ? (uiFg === '#000000' ? '#FFFFFF' : '#000000') : bg;
+  const uiFg = vision.value ? (simulatedLuminance(bg) >= .179 ? '#000000' : '#FFFFFF')
+    : protectedColors ? (contrast('#000000',bg) >= 4.5 ? '#000000' : '#FFFFFF') : fg;
   const styles = document.body.style;
   for (const [name,color] of [['live-fg',comparing ? before : fg],['live-bg',bg],['compare-fg',after]]) styles.setProperty('--'+name,color);
   if (live || comparing) {
     styles.setProperty('--ui-fg',uiFg);
-    styles.setProperty('--ui-bg',uiBg);
+    styles.setProperty('--ui-bg',bg);
   } else {
     styles.removeProperty('--ui-fg');
     styles.removeProperty('--ui-bg');
   }
+  document.body.classList.toggle('protected-samples', protectedColors || Boolean(vision.value));
   styles.setProperty('--compare-left','var(--live-fg)');
   styles.setProperty('--compare-right','var(--compare-fg)');
   layoutWipe();
@@ -166,6 +187,32 @@ byId('restore').onclick = () => {
 };
 new ResizeObserver(layoutWipe).observe(dock);
 addEventListener('resize',layoutWipe);
+
+for (const link of document.querySelectorAll('a[href="#contraste"],a[href="#como-funciona"]')) {
+  link.addEventListener('click', event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (!editor.hidden) toggleEditor(false);
+    requestAnimationFrame(() => document.querySelector(link.hash + ' h2').focus({preventScroll:true}));
+  });
+}
+for (const button of document.querySelectorAll('[data-toggle]')) {
+  const content = byId(button.dataset.toggle);
+  const closedLabel = button.textContent;
+  button.onclick = () => {
+    content.hidden = !content.hidden;
+    button.textContent = content.hidden ? closedLabel : button.dataset.open;
+    button.setAttribute('aria-expanded',String(!content.hidden));
+    layoutWipe();
+  };
+}
+for (const button of document.querySelectorAll('[data-status]')) {
+  button.onclick = () => byId(button.dataset.status).textContent = button.dataset.message;
+}
+byId('example-form').onsubmit = event => {
+  event.preventDefault();
+  const title = byId('example-title').value.trim();
+  byId('form-status').textContent = title ? 'Guardado aquí: ' + title : 'Escribe un título.';
+};
 
 vision.value = '';
 setVision();
